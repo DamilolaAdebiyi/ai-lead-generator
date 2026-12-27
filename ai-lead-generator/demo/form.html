@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Realty enquiry form</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; background: #f4f5f2; color: #1d2a24; margin: 0; padding: 32px 16px; }
+  form { max-width: 440px; margin: auto; background: #fff; padding: 28px; border-radius: 10px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; }
+  label { display: block; font-weight: 600; margin-bottom: 14px; }
+  input, select, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; font: inherit; border: 1px solid #8a968f; border-radius: 6px; background: #fff; }
+  button { width: 100%; padding: 12px; font: inherit; font-weight: 600; color: #fff; background: #1f5c43; border: 0; border-radius: 6px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .trap { position: absolute; left: -9999px; }
+  #status { margin: 14px 0 0; min-height: 24px; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Find your next home</h1>
+  <p>Demo form for a fictional agency.</p>
+  <label>Full name <input name="name" required autocomplete="name"></label>
+  <label>WhatsApp number <input name="phone" type="tel" required autocomplete="tel" placeholder="0803 123 4567"></label>
+  <label>Email (optional) <input name="email" type="email" autocomplete="email"></label>
+  <label>What are you looking for? <input name="interest" placeholder="3-bedroom flat in Lekki"></label>
+  <label>Budget <input name="budget"></label>
+  <label>When do you need it?
+    <select name="timeline"><option>This week</option><option>This month</option><option>In 1 to 3 months</option><option>Just looking</option></select>
+  </label>
+  <label>Message <textarea name="message" rows="3"></textarea></label>
+  <!-- Hidden from people. Bots fill it in and get rejected. -->
+  <div class="trap" aria-hidden="true"><input name="company_url" tabindex="-1" autocomplete="off"></div>
+  <button>Send enquiry</button>
+  <p id="status" role="status"></p>
+</form>
+<script>
+  // Change this to your own n8n production webhook URL.
+  const WEBHOOK_URL = 'http://localhost:5678/webhook/lead-capture';
+  const form = document.getElementById('f'), status = document.getElementById('status');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true; status.textContent = 'Sending...';
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), source: 'demo-form' }),
+      });
+      const data = await res.json();
+      status.textContent = data.message;
+      if (data.ok) form.reset();
+    } catch {
+      status.textContent = 'Could not send. Check that the workflow is active and the webhook URL is right.';
+    }
+    button.disabled = false;
+  });
+</script>
+</body>
+</html>
